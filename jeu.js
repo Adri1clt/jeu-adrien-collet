@@ -10,62 +10,20 @@ const DIFFICULTES = {
 };
 
 // Circuit anneau large et long (inspiration Mario Kart : grande ligne droite, épingle, S rapide)
+// Circuit anneau large, long et sans auto-intersection (inspiration Mario Kart Circuit)
 const P = [
-  [480, 55], [780, 55], [925, 130], [935, 285], [835, 405], [685, 375],
-  [575, 280], [455, 330], [415, 475], [535, 555], [330, 560], [125, 535],
-  [35, 415], [40, 225], [160, 85]
+  [480, 65], [760, 65], [910, 145], [905, 310], [770, 390], [640, 335],
+  [545, 250], [435, 290], [440, 445], [565, 535], [370, 555], [150, 525],
+  [65, 405], [75, 225], [195, 95]
 ];
 const N = P.length;
-
-const PERSOS = [
-  { nom: "Le Dribbleur",   num: 7,  col: "#ff3b3b", peau: "#f1c27d", v: 2, m: 4 },
-  { nom: "Mur d'Acier",    num: 5,  col: "#2f6bff", peau: "#8d5524", v: 4, m: 2 },
-  { nom: "Le Buteur",      num: 9,  col: "#ff8a00", peau: "#e0ac69", v: 5, m: 1 },
-  { nom: "Gardien Éclair", num: 1,  col: "#1fc44b", peau: "#c68642", v: 3, m: 3 },
-  { nom: "Le Capitaine",   num: 10, col: "#a24bff", peau: "#f1c27d", v: 3, m: 3 },
-  { nom: "Le Magicien",    num: 11, col: "#00c2e0", peau: "#ffdbac", v: 1, m: 5 },
-  { nom: "Le Tacleur",     num: 4,  col: "#ff4fa3", peau: "#8d5524", v: 4, m: 2 },
-  { nom: "Le Sprinter",    num: 14, col: "#ffd60a", peau: "#c68642", v: 5, m: 1 },
-  { nom: "Le Métronome",   num: 8,  col: "#14b8a6", peau: "#e0ac69", v: 3, m: 3 },
-  { nom: "Le Feu Follet",  num: 17, col: "#c2410c", peau: "#ffdbac", v: 2, m: 4 },
-  { nom: "La Légende",     num: 99, col: "#1e3a8a", peau: "#f1c27d", v: 4, m: 2 },
-  { nom: "Le Rookie",      num: 21, col: "#e5e7eb", peau: "#8d5524", v: 3, m: 3 }
-];
-const KARTS = [
-  { nom: "Le Classique", col: "#ff3b3b", v: 3, m: 3, a: 3 },
-  { nom: "La Fusée",     col: "#ffd60a", v: 5, m: 2, a: 2 },
-  { nom: "Le Drifteur",  col: "#00c2e0", v: 2, m: 5, a: 3 },
-  { nom: "Le Costaud",   col: "#a24bff", v: 3, m: 2, a: 5 }
-];
-const f = x => 0.85 + 0.05 * x;
-
-// ===================== Scène 3D =====================
-const rendu = new THREE.WebGLRenderer({ antialias: true });
-rendu.setSize(W, H);
-(document.getElementById("scene") || document.getElementById("jeu")).appendChild(rendu.domElement);
-const scene = new THREE.Scene();
-scene.background = new THREE.Color("#7fd4ff");
-scene.fog = new THREE.Fog("#7fd4ff", 95, 290);
-const cam = new THREE.PerspectiveCamera(65, W / H, 0.5, 450);
-scene.add(new THREE.HemisphereLight("#ffffff", "#7cd36b", 0.95));
-const soleil = new THREE.DirectionalLight("#fff3cf", 0.65);
-soleil.position.set(35, 70, 25);
-scene.add(soleil);
-
-const ch = document.createElement("canvas"); ch.width = ch.height = 64;
-const g2 = ch.getContext("2d");
-g2.fillStyle = "#5fd35f"; g2.fillRect(0, 0, 64, 64);
-g2.fillStyle = "#4cc24c"; g2.fillRect(0, 0, 32, 32); g2.fillRect(32, 32, 32, 32);
-const texHerbe = new THREE.CanvasTexture(ch);
-texHerbe.wrapS = texHerbe.wrapT = THREE.RepeatWrapping; texHerbe.repeat.set(55, 55);
-const herbe = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshLambertMaterial({ map: texHerbe }));
-herbe.rotation.x = -Math.PI / 2; scene.add(herbe);
+const DEMI_PISTE = 50;
 
 const courbe = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0], 0, p[1])), true, "centripetal");
-const C = courbe.getSpacedPoints(420).slice(0, 420).map(v => [v.x, v.z]);
+const C = courbe.getSpacedPoints(600).slice(0, 600).map(v => [v.x, v.z]);
 const M = C.length;
 const tangentes = C.map((_, i) => {
-  const a = C[(i + M - 1) % M], b = C[(i + 1) % M];
+  const a = C[(i + M - 2) % M], b = C[(i + 2) % M];
   const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
   return [dx / l, dy / l];
 });
@@ -81,7 +39,10 @@ function ruban(demi, y, couleur) {
   for (let i = 0; i < M; i++) {
     const c = couleur(i); if (!c) continue;
     const j = (i + 1) % M;
-    [L[i], R[i], L[j], R[j]].forEach(p => { pos.push((p[0] - 480) * S, y, (p[1] - 300) * S); col.push(c.r, c.g, c.b); });
+    [L[i], R[i], L[j], R[j]].forEach(p => {
+      pos.push((p[0] - 480) * S, y, (p[1] - 300) * S);
+      col.push(c.r, c.g, c.b);
+    });
     idx.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4;
   }
   const g = new THREE.BufferGeometry();
@@ -90,17 +51,43 @@ function ruban(demi, y, couleur) {
   g.setIndex(idx); g.computeVertexNormals();
   scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
 }
-const cB = new THREE.Color("#ffffff"), cR = new THREE.Color("#ff2d2d"), cA = new THREE.Color("#5a6c94");
-const DEMI_PISTE = 64;
-ruban(DEMI_PISTE + 13, 0.03, i => Math.floor(i / 5) % 2 ? cR : cB);
-ruban(DEMI_PISTE, 0.05, () => cA);
-ruban(3, 0.07, i => i % 10 < 5 ? cB : null);
 
+const cB = new THREE.Color("#ffffff"), cR = new THREE.Color("#ff2d2d"), cA = new THREE.Color("#4f618a");
+ruban(DEMI_PISTE + 10, 0.03, i => Math.floor(i / 8) % 2 ? cR : cB);
+ruban(DEMI_PISTE, 0.05, () => cA);
+ruban(2.5, 0.07, i => i % 14 < 7 ? cB : null);
+
+// Ligne de départ alignée exactement sur la tangente du point 0
 const cd = document.createElement("canvas"); cd.width = 32; cd.height = 128;
 const d2 = cd.getContext("2d");
-for (let i = 0; i < 4; i++) for (let j = 0; j < 16; j++) { d2.fillStyle = (i + j) % 2 ? "#fff" : "#111"; d2.fillRect(i * 8, j * 8, 8, 8); }
-const ligne = new THREE.Mesh(new THREE.PlaneGeometry(2.4, DEMI_PISTE * 2 * S), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cd) }));
-ligne.rotation.x = -Math.PI / 2; ligne.position.set(0, 0.09, (55 - 300) * S); scene.add(ligne);
+for (let i = 0; i < 4; i++) for (let j = 0; j < 16; j++) {
+  d2.fillStyle = (i + j) % 2 ? "#fff" : "#111";
+  d2.fillRect(i * 8, j * 8, 8, 8);
+}
+const ligne = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.6, DEMI_PISTE * 2 * S),
+  new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cd) })
+);
+ligne.rotation.x = -Math.PI / 2;
+ligne.rotation.z = -Math.atan2(tangentes[0][1], tangentes[0][0]);
+ligne.position.set((C[0][0] - 480) * S, 0.09, (C[0][1] - 300) * S);
+scene.add(ligne);
+
+// Plots extérieurs pour lire les virages de loin
+for (let i = 0; i < M; i += 24) {
+  const [tx, tz] = tangentes[i];
+  const distMur = DEMI_PISTE + 14;
+  [-1, 1].forEach(cote => {
+    const px = C[i][0] - tz * distMur * cote;
+    const pz = C[i][1] + tx * distMur * cote;
+    const borne = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.55, 1.8, 8),
+      new THREE.MeshLambertMaterial({ color: (i / 24) % 2 ? "#ff3b3b" : "#ffffff" })
+    );
+    borne.position.set((px - 480) * S, 0.9, (pz - 300) * S);
+    scene.add(borne);
+  });
+}
 
 // ===================== Outils de calcul =====================
 function distSeg(px, py, a, b) {
