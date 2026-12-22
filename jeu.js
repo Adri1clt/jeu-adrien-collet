@@ -302,7 +302,6 @@ const bRejouer = document.getElementById("b-rejouer");
 if (bCourse) bCourse.onclick = () => demarrer();
 if (bRejouer) bRejouer.onclick = () => demarrer();
 
-const barre = (t, v) => `<div class="stat">${t}<div class="barre"><span style="width:${v * 20}%"></span></div></div>`;
 const marquer = (g, i) => { if (g) [...g.children].forEach((c, j) => c.classList.toggle("choisi", j === i)); };
 const gP = document.getElementById("grille-persos"), gK = document.getElementById("grille-karts");
 if (gP) {
