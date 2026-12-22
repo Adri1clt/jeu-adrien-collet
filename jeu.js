@@ -134,9 +134,9 @@ const pilierGeo = new THREE.BoxGeometry(1.1, 8.5, 1.1);
 const pilierMat = new THREE.MeshLambertMaterial({ color: "#ffffff" });
 const p1 = new THREE.Mesh(pilierGeo, pilierMat); p1.position.set(0, 4.25, -larg / 2);
 const p2 = new THREE.Mesh(pilierGeo, pilierMat); p2.position.set(0, 4.25, larg / 2);
-const barre = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.6, larg + 1.4), new THREE.MeshLambertMaterial({ color: "#ff3b3b" }));
-barre.position.set(0, 8.2, 0);
-portique.add(p1, p2, barre);
+const barrePortique = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.6, larg + 1.4), new THREE.MeshLambertMaterial({ color: "#ff3b3b" }));
+barrePortique.position.set(0, 8.2, 0);
+portique.add(p1, p2, barrePortique);
 portique.position.set((C[0][0] - CENTRE_X) * S, 0, (C[0][1] - CENTRE_Y) * S);
 portique.rotation.y = -angleDepart;
 scene.add(portique);
@@ -302,12 +302,15 @@ const bRejouer = document.getElementById("b-rejouer");
 if (bCourse) bCourse.onclick = () => demarrer();
 if (bRejouer) bRejouer.onclick = () => demarrer();
 
+function creerBarre(t, v) {
+  return `<div class="stat">${t}<div class="barre"><span style="width:${v * 20}%"></span></div></div>`;
+}
 const marquer = (g, i) => { if (g) [...g.children].forEach((c, j) => c.classList.toggle("choisi", j === i)); };
 const gP = document.getElementById("grille-persos"), gK = document.getElementById("grille-karts");
 if (gP) {
   PERSOS.forEach((p, i) => {
     const c = document.createElement("div"); c.className = "carte";
-    c.innerHTML = `<div class="maillot" style="background:${p.col}">${p.num}</div><b>${p.nom}</b>${barre("Vitesse", p.v)}${barre("Virages", p.m)}`;
+    c.innerHTML = `<div class="maillot" style="background:${p.col}">${p.num}</div><b>${p.nom}</b>${creerBarre("Vitesse", p.v)}${creerBarre("Virages", p.m)}`;
     c.onclick = () => { choixP = i; marquer(gP, i); };
     gP.appendChild(c);
   });
@@ -315,7 +318,7 @@ if (gP) {
 if (gK) {
   KARTS.forEach((k, i) => {
     const c = document.createElement("div"); c.className = "carte";
-    c.innerHTML = `<div class="maillot" style="background:${k.col}"></div><b>${k.nom}</b>${barre("Vitesse", k.v)}${barre("Virages", k.m)}${barre("Accélération", k.a)}`;
+    c.innerHTML = `<div class="maillot" style="background:${k.col}"></div><b>${k.nom}</b>${creerBarre("Vitesse", k.v)}${creerBarre("Virages", k.m)}${creerBarre("Accélération", k.a)}`;
     c.onclick = () => { choixK = i; marquer(gK, i); };
     gK.appendChild(c);
   });
