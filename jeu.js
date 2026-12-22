@@ -363,7 +363,7 @@ function boucle(t) {
   if (etat === "menu" || etat === "fin") {                      // caméra qui tourne autour du circuit
     orbite += dt * 0.15; cam.fov = 55; cam.updateProjectionMatrix();
     cam.position.set(Math.cos(orbite) * 85, 48, Math.sin(orbite) * 85); cam.lookAt(0, 0, 0);
-  } else { suivreCamera(dt, joueur); majScene(dt); majHUD(); }
+  } else { majScene(dt); suivreCamera(dt, joueur); majHUD(); }
   rendu.render(scene, cam);
   requestAnimationFrame(boucle);
 }
