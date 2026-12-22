@@ -20,9 +20,11 @@
   <div id="ecran-regles" class="ecran cache">
     <h2>Règles</h2>
     <div class="panneau">
-      <p><b>Conduite :</b> flèches ou ZQSD / WASD.</p>
-      <p><b>Bonus :</b> roule dans une boîte arc-en-ciel, puis <b>Espace</b> pour utiliser 🚀 (Fusée) ou ⚽ (Ballon rebondissant).</p>
-      <p><b>Course :</b> franchis tous les points de contrôle dans l'ordre pour valider un tour. Les rambardes te gardent sur la piste, l'herbe te ralentit.</p>
+      <p><b>Conduite :</b> flèches ou ZQSD / WASD. Les rambardes bordent la piste : impossible de sortir.</p>
+      <p><b>Bonus :</b> roule dans un cube « ? », puis <b>Espace</b> pour l'utiliser.<br>
+         🚀 <b>Fusée</b> : gros boost. ⚽ <b>Ballon</b> : rebondit sur les rambardes.<br>
+         🍌 <b>Banane</b> : posée derrière toi, fait déraper. 🎯 <b>Missile</b> : fonce sur le premier de la course (jamais donné au premier).</p>
+      <p><b>Zones :</b> 🟫 boue (très lent), 🟦 eau (lent et glissant), 🟧 flèches orange (boost).</p>
       <p><b>Objectif :</b> terminer les <span class="nb-tours">8</span> tours avec le meilleur chrono. <b>Échap</b> : retour au menu.</p>
     </div>
     <button class="bouton bleu" data-vers="ecran-titre" type="button">Retour</button>
@@ -67,6 +69,7 @@
         <div id="chronoBest">Meilleur : --:--.--</div>
       </div>
     </div>
+    <div id="alerte" class="cache">⚠ MISSILE !</div>
     <div id="infoRang">8<small>e/8</small></div>
     <canvas id="mini" width="170" height="106"></canvas>
     <button id="b-menu-course" class="bouton bleu petit" type="button" tabindex="-1">Menu principal</button>
