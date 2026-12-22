@@ -1,4 +1,5 @@
 :root { --jaune: #ffd60a; --rouge: #ff3b3b; --bleu: #2f6bff; --vert: #1fc44b; --nuit: #1b2a6b; }
+* { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
        background: linear-gradient(#5cc8ff, #c4efff); color: #fff;
        font-family: "Arial Rounded MT Bold", "Trebuchet MS", sans-serif; }
@@ -10,66 +11,70 @@ body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify
 
 /* ---------- Écrans et menus ---------- */
 .ecran { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center;
-         justify-content: center; gap: 12px; padding: 16px; box-sizing: border-box; text-align: center;
-         background: rgba(27, 42, 107, .78); }
+         justify-content: center; gap: 8px; padding: 12px 16px; text-align: center;
+         background: rgba(27, 42, 107, .84); overflow-y: auto; }
+#ecran-choix { justify-content: flex-start; gap: 6px; padding: 10px 14px; }
 h1, h2 { margin: 0; text-shadow: 3px 3px 0 var(--nuit), -2px -2px 0 var(--nuit), 2px -2px 0 var(--nuit), -2px 2px 0 var(--nuit); }
-h2 { font-size: 34px; color: var(--jaune); }
-.logo { font-size: 72px; color: var(--jaune); transform: rotate(-3deg); letter-spacing: 2px; }
-.sous-titre { margin: 0 0 10px; font-size: 20px; }
-.bouton { font: inherit; font-size: 22px; color: #fff; background: var(--rouge); border: 4px solid #fff;
-          border-radius: 40px; padding: 10px 34px; margin: 4px; cursor: pointer; box-shadow: 0 6px 0 #a21d1d;
+h2 { font-size: 22px; color: var(--jaune); }
+.logo { font-size: 68px; color: var(--jaune); transform: rotate(-3deg); letter-spacing: 2px; }
+.sous-titre { margin: 0 0 8px; font-size: 19px; }
+.bouton { font: inherit; font-size: 19px; color: #fff; background: var(--rouge); border: 4px solid #fff;
+          border-radius: 40px; padding: 8px 28px; margin: 2px 4px; cursor: pointer; box-shadow: 0 5px 0 #a21d1d;
           text-shadow: 2px 2px 0 rgba(0, 0, 0, .3); transition: transform .12s; }
-.bouton.bleu { background: var(--bleu); box-shadow: 0 6px 0 #1a3da8; }
-.bouton:hover { transform: translateY(-3px) scale(1.04); }
+.bouton.bleu { background: var(--bleu); box-shadow: 0 5px 0 #1a3da8; }
+.bouton:hover { transform: translateY(-2px) scale(1.03); }
 .panneau { background: #fff; color: var(--nuit); border: 5px solid var(--jaune); border-radius: 20px;
            padding: 12px 26px; max-width: 600px; text-align: left; font-size: 16px; line-height: 1.5; }
 .panneau p { margin: 8px 0; }
-#classement-fin { margin: 0; padding-left: 26px; font-size: 18px; text-align: left; }
+#classement-fin { margin: 0; padding-left: 26px; font-size: 17px; text-align: left; max-height: 280px; overflow-y: auto; }
 #classement-fin li { margin: 4px 0; }
 #classement-fin li.moi { color: var(--rouge); font-weight: bold; }
 .pastille { display: inline-block; width: 24px; height: 24px; line-height: 24px; border-radius: 50%;
             color: #fff; font-size: 12px; text-align: center; margin-right: 8px; border: 2px solid var(--nuit); }
 
+/* ---------- Difficulté ---------- */
+.choix-diff { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center;
+              font-size: 14px; margin-top: 2px; }
+.diff-btn { font: inherit; font-size: 13px; padding: 4px 12px; border-radius: 999px; border: 2px solid #fff;
+            background: rgba(27, 42, 107, .85); color: #fff; cursor: pointer; }
+.diff-btn.actif { background: var(--jaune); color: var(--nuit); font-weight: bold; }
+
 /* ---------- Cartes de choix ---------- */
-.grille { display: grid; gap: 10px; width: 96%; }
-.carte { background: #fff; color: var(--nuit); border: 4px solid transparent; border-radius: 16px;
-         padding: 8px 4px; cursor: pointer; font-size: 13px; transition: transform .15s; }
-.carte:hover { transform: translateY(-4px); }
+.grille { display: grid; gap: 6px; width: 98%; }
+.carte { background: #fff; color: var(--nuit); border: 3px solid transparent; border-radius: 12px;
+         padding: 5px 4px; cursor: pointer; font-size: 11px; line-height: 1.15; transition: transform .12s; }
+.carte:hover { transform: translateY(-2px); }
 .carte.choisi { border-color: var(--jaune); box-shadow: 0 0 0 3px var(--rouge); }
-.maillot { width: 40px; height: 40px; line-height: 40px; border-radius: 50%; color: #fff; font-size: 18px;
-           margin: 0 auto 4px; border: 3px solid var(--nuit); }
-.stat { font-size: 11px; margin-top: 3px; }
-.barre { height: 7px; background: #d8dcf0; border-radius: 4px; margin: 2px 12%; overflow: hidden; }
+.maillot { width: 28px; height: 28px; line-height: 28px; border-radius: 50%; color: #fff; font-size: 13px;
+           margin: 0 auto 3px; border: 2px solid var(--nuit); }
+.stat { font-size: 10px; margin-top: 2px; }
+.barre { height: 5px; background: #d8dcf0; border-radius: 4px; margin: 2px 10%; overflow: hidden; }
 .barre span { display: block; height: 100%; background: var(--vert); }
 
 /* ---------- Affichage pendant la course ---------- */
 #hud { position: absolute; inset: 0; pointer-events: none; }
-#slotBonus { position: absolute; top: 12px; left: 12px; width: 68px; height: 68px; line-height: 68px;
-             font-size: 38px; text-align: center; background: rgba(255, 255, 255, .85);
+#slotBonus { position: absolute; top: 12px; left: 12px; width: auto; min-width: 154px; height: 64px;
+             padding: 0 12px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+             font-size: 26px; line-height: 1.1; background: rgba(255, 255, 255, .92); color: var(--nuit);
              border: 4px solid var(--nuit); border-radius: 18px; }
-#infoTour { position: absolute; top: 18px; left: 94px; padding: 6px 16px; font-size: 20px;
-            background: var(--bleu); border: 3px solid #fff; border-radius: 20px; }
-#infoRang { position: absolute; top: 6px; right: 18px; font-size: 76px; line-height: 1; color: var(--jaune);
+#slotBonus small { font-size: 11px; font-weight: bold; letter-spacing: .4px; }
+#infoTour { position: absolute; top: 16px; left: 182px; padding: 6px 14px; font-size: 18px;
+            background: var(--bleu); border: 3px solid #fff; border-radius: 18px; }
+#chronos { position: absolute; top: 16px; left: 332px; display: flex; gap: 8px; flex-wrap: wrap; max-width: 460px; }
+#chronos > div { padding: 5px 10px; font-size: 13px; border-radius: 12px; border: 2px solid #fff;
+                 background: rgba(27, 42, 107, .85); font-variant-numeric: tabular-nums; }
+#chronoBest { color: var(--jaune); }
+#infoRang { position: absolute; top: 6px; right: 16px; font-size: 68px; line-height: 1; color: var(--jaune);
             text-shadow: 4px 4px 0 var(--nuit), -2px -2px 0 var(--nuit), 2px -2px 0 var(--nuit), -2px 2px 0 var(--nuit); }
-#infoRang small { font-size: 28px; }
-#mini { position: absolute; right: 12px; bottom: 12px; background: rgba(27, 42, 107, .6);
+#infoRang small { font-size: 24px; }
+#mini { position: absolute; right: 12px; bottom: 12px; background: rgba(27, 42, 107, .65);
         border: 3px solid #fff; border-radius: 12px; }
 #grand { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-         font-size: 130px; color: var(--jaune); pointer-events: none;
+         font-size: 120px; color: var(--jaune); pointer-events: none;
          text-shadow: 6px 6px 0 var(--nuit), -3px -3px 0 var(--nuit), 3px -3px 0 var(--nuit), -3px 3px 0 var(--nuit); }
 #grand.pop { animation: pop .5s ease-out; }
 @keyframes pop { from { transform: scale(2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.choix-diff { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: center; font-size: 16px; }
-.diff-btn { font: inherit; font-size: 15px; padding: 6px 14px; border-radius: 999px; border: 3px solid #fff;
-            background: rgba(27, 42, 107, .85); color: #fff; cursor: pointer; }
-.diff-btn.actif { background: var(--jaune); color: var(--nuit); font-weight: bold; }
 
-#slotBonus { width: auto; min-width: 154px; height: 68px; line-height: 1.1; padding: 0 12px;
-             display: flex; flex-direction: column; align-items: center; justify-content: center;
-             font-size: 28px; background: rgba(255, 255, 255, .92); color: var(--nuit); }
-#slotBonus small { font-size: 11px; font-weight: bold; letter-spacing: .4px; }
-
-#chronos { position: absolute; top: 18px; left: 275px; display: flex; gap: 10px; flex-wrap: wrap; }
-#chronos > div { padding: 6px 12px; font-size: 14px; border-radius: 14px; border: 2px solid #fff;
-                 background: rgba(27, 42, 107, .82); font-variant-numeric: tabular-nums; }
-#chronoBest { color: var(--jaune); }
+@media (max-height: 700px) {
+  #jeu { aspect-ratio: auto; height: calc(100vh - 16px); width: min(960px, calc(100vw - 16px)); }
+}
