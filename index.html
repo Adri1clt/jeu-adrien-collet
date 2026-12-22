@@ -12,7 +12,7 @@
 
   <div id="ecran-titre" class="ecran">
     <div class="logo">Foot Kart</div>
-    <p class="sous-titre">Circuit anneau 3D • 8 tours</p>
+    <p class="sous-titre">Circuit ovale 3D • <span class="nb-tours">8</span> tours</p>
     <button class="bouton" data-vers="ecran-choix" type="button">Jouer</button>
     <button class="bouton bleu" data-vers="ecran-regles" type="button">Règles</button>
   </div>
@@ -20,25 +20,28 @@
   <div id="ecran-regles" class="ecran cache">
     <h2>Règles</h2>
     <div class="panneau">
-      <p><b>Conduite :</b> Flèches ou ZQSD / WASD.</p>
-      <p><b>Bonus :</b> Espace pour utiliser 🚀 (Fusée) ou ⚽ (Ballon rebondissant).</p>
-      <p><b>Objectif :</b> Terminer les 8 tours avec le meilleur chrono.</p>
+      <p><b>Conduite :</b> flèches ou ZQSD / WASD.</p>
+      <p><b>Bonus :</b> roule dans une boîte arc-en-ciel, puis <b>Espace</b> pour utiliser 🚀 (Fusée) ou ⚽ (Ballon rebondissant).</p>
+      <p><b>Course :</b> franchis tous les points de contrôle dans l'ordre pour valider un tour. Les rambardes te gardent sur la piste, l'herbe te ralentit.</p>
+      <p><b>Objectif :</b> terminer les <span class="nb-tours">8</span> tours avec le meilleur chrono. <b>Échap</b> : retour au menu.</p>
     </div>
     <button class="bouton bleu" data-vers="ecran-titre" type="button">Retour</button>
   </div>
 
   <div id="ecran-choix" class="ecran cache">
-    <h2>Choisis ton joueur</h2>
-    <div id="grille-persos" class="grille" style="grid-template-columns: repeat(6, minmax(0, 1fr));"></div>
-    <h2>Choisis ton kart</h2>
-    <div id="grille-karts" class="grille" style="grid-template-columns: repeat(4, minmax(0, 1fr));"></div>
-    <div class="choix-diff">
-      <span>Difficulté IA :</span>
-      <button class="diff-btn actif" data-diff="facile" type="button">Facile</button>
-      <button class="diff-btn" data-diff="normal" type="button">Normal</button>
-      <button class="diff-btn" data-diff="difficile" type="button">Difficile</button>
+    <div id="zone-choix">
+      <h2>Choisis ton joueur</h2>
+      <div id="grille-persos" class="grille" style="grid-template-columns: repeat(6, minmax(0, 1fr));"></div>
+      <h2>Choisis ton kart</h2>
+      <div id="grille-karts" class="grille" style="grid-template-columns: repeat(4, minmax(0, 1fr));"></div>
+      <div class="choix-diff">
+        <span>Difficulté IA :</span>
+        <button class="diff-btn" data-diff="facile" type="button">Facile</button>
+        <button class="diff-btn actif" data-diff="normal" type="button">Normal</button>
+        <button class="diff-btn" data-diff="difficile" type="button">Difficile</button>
+      </div>
     </div>
-    <div>
+    <div class="pied">
       <button class="bouton bleu" data-vers="ecran-titre" type="button">Retour</button>
       <button id="b-course" class="bouton" type="button">Lancer la course</button>
     </div>
@@ -47,7 +50,7 @@
   <div id="ecran-fin" class="ecran cache">
     <h2>Classement final</h2>
     <p id="resume-chronos" class="sous-titre"></p>
-    <ol id="classement-fin"></ol>
+    <div class="panneau"><ol id="classement-fin"></ol></div>
     <div>
       <button id="b-rejouer" class="bouton" type="button">Rejouer</button>
       <button class="bouton bleu" data-vers="ecran-titre" type="button">Menu</button>
@@ -56,19 +59,22 @@
 
   <div id="hud" class="cache">
     <div id="slotBonus"></div>
-    <div id="infoTour">TOUR 1 / 8</div>
-    <div id="chronos">
-      <div id="chronoTotal">Total : 00:00.00</div>
-      <div id="chronoTour">Tour : 00:00.00</div>
-      <div id="chronoBest">Meilleur : --:--.--</div>
+    <div id="bloc-infos">
+      <div id="infoTour">TOUR 1 / 8</div>
+      <div id="chronos">
+        <div id="chronoTotal">Total : 00:00.00</div>
+        <div id="chronoTour">Tour : 00:00.00</div>
+        <div id="chronoBest">Meilleur : --:--.--</div>
+      </div>
     </div>
     <div id="infoRang">8<small>e/8</small></div>
     <canvas id="mini" width="170" height="106"></canvas>
+    <button id="b-menu-course" class="bouton bleu petit" type="button" tabindex="-1">Menu principal</button>
   </div>
   <div id="grand"></div>
 </div>
 
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="jeu.js"></script>
 </body>
 </html>
