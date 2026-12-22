@@ -35,8 +35,7 @@ const f = x => 0.85 + 0.05 * x;      // transforme une note de 1 à 5 en multipl
 // ===================== Scène 3D =====================
 const rendu = new THREE.WebGLRenderer({ antialias: true });
 rendu.setSize(W, H);
-document.getElementById("scene").appendChild(rendu.domElement);
-const scene = new THREE.Scene();
+(document.getElementById("scene") || document.getElementById("jeu")).appendChild(rendu.domElement)
 scene.background = new THREE.Color("#7fd4ff");
 scene.fog = new THREE.Fog("#7fd4ff", 70, 230);
 const cam = new THREE.PerspectiveCamera(65, W / H, 0.5, 400);
