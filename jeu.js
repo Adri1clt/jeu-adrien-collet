@@ -1,69 +1,100 @@
-// ---------- Réglages faciles à modifier ----------
-const W = 960, H = 600;
-const N_TOURS = 3;          // nombre de tours
-const VITESSE_BASE = 200;   // vitesse maximale de base (pixels par seconde)
+// ===================== Réglages faciles à modifier =====================
+const S = 0.1, W = 960, H = 600;      // S : échelle entre les coordonnées du jeu et le monde 3D
+const N_TOURS = 3;                    // nombre de tours
+const VITESSE_BASE = 200;             // vitesse maximale de base
 
-// Les points du circuit (la route passe de point en point, en boucle)
+// Points du circuit (la route passe de point en point, en boucle)
 const P = [[480,80],[780,80],[880,170],[880,330],[800,430],[680,430],[620,340],
            [520,340],[460,430],[380,520],[200,520],[90,430],[90,230],[190,110]];
 const N = P.length;
 
-// Les joueurs (fictifs). v = vitesse, m = maniabilité (de 1 à 5)
-const JOUEURS = [
-  { nom: "Le Dribbleur",   num: 7,  col: "#ef4444", v: 2, m: 4 },
-  { nom: "Mur d'Acier",    num: 5,  col: "#3b82f6", v: 4, m: 2 },
-  { nom: "Le Buteur",      num: 9,  col: "#f97316", v: 5, m: 1 },
-  { nom: "Gardien Éclair", num: 1,  col: "#22c55e", v: 3, m: 3 },
-  { nom: "Le Capitaine",   num: 10, col: "#a855f7", v: 3, m: 3 },
-  { nom: "Le Magicien",    num: 11, col: "#06b6d4", v: 1, m: 5 },
-  { nom: "Le Tacleur",     num: 4,  col: "#ec4899", v: 2, m: 4 },
-  { nom: "Le Sprinter",    num: 14, col: "#eab308", v: 4, m: 2 }
+// Joueurs fictifs. v = vitesse, m = maniabilité (de 1 à 5)
+const PERSOS = [
+  { nom: "Le Dribbleur",   num: 7,  col: "#ff3b3b", peau: "#f1c27d", v: 2, m: 4 },
+  { nom: "Mur d'Acier",    num: 5,  col: "#2f6bff", peau: "#8d5524", v: 4, m: 2 },
+  { nom: "Le Buteur",      num: 9,  col: "#ff8a00", peau: "#e0ac69", v: 5, m: 1 },
+  { nom: "Gardien Éclair", num: 1,  col: "#1fc44b", peau: "#c68642", v: 3, m: 3 },
+  { nom: "Le Capitaine",   num: 10, col: "#a24bff", peau: "#f1c27d", v: 3, m: 3 },
+  { nom: "Le Magicien",    num: 11, col: "#00c2e0", peau: "#ffdbac", v: 1, m: 5 },
+  { nom: "Le Tacleur",     num: 4,  col: "#ff4fa3", peau: "#8d5524", v: 4, m: 2 },
+  { nom: "Le Sprinter",    num: 14, col: "#ffd60a", peau: "#c68642", v: 5, m: 1 },
+  { nom: "Le Métronome",   num: 8,  col: "#14b8a6", peau: "#e0ac69", v: 3, m: 3 },
+  { nom: "Le Feu Follet",  num: 17, col: "#c2410c", peau: "#ffdbac", v: 2, m: 4 },
+  { nom: "La Légende",     num: 99, col: "#1e3a8a", peau: "#f1c27d", v: 4, m: 2 },
+  { nom: "Le Rookie",      num: 21, col: "#e5e7eb", peau: "#8d5524", v: 3, m: 3 }
 ];
+// Karts. v = vitesse, m = maniabilité, a = accélération (de 1 à 5)
+const KARTS = [
+  { nom: "Le Classique", col: "#ff3b3b", v: 3, m: 3, a: 3 },
+  { nom: "La Fusée",     col: "#ffd60a", v: 5, m: 2, a: 2 },
+  { nom: "Le Drifteur",  col: "#00c2e0", v: 2, m: 5, a: 3 },
+  { nom: "Le Costaud",   col: "#a24bff", v: 3, m: 2, a: 5 }
+];
+const f = x => 0.85 + 0.05 * x;      // transforme une note de 1 à 5 en multiplicateur
 
-// ---------- Variables ----------
-const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
-const menu = document.getElementById("menu"), persos = document.getElementById("persos");
-let etat = "menu", karts = [], boites = [], balles = [], joueur = null;
-let cpt = 0, temps = 0, resultat = [], dernier = 0;
-const touches = {};
+// ===================== Scène 3D =====================
+const rendu = new THREE.WebGLRenderer({ antialias: true });
+rendu.setSize(W, H);
+document.getElementById("scene").appendChild(rendu.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#7fd4ff");
+scene.fog = new THREE.Fog("#7fd4ff", 70, 230);
+const cam = new THREE.PerspectiveCamera(65, W / H, 0.5, 400);
+scene.add(new THREE.HemisphereLight("#ffffff", "#7cd36b", 0.95));
+const soleil = new THREE.DirectionalLight("#fff3cf", 0.6);
+soleil.position.set(30, 60, 20);
+scene.add(soleil);
 
-// ---------- Clavier ----------
-addEventListener("keydown", e => {
-  const k = e.key.toLowerCase();
-  touches[k] = true;
-  if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
-  if (k === " " && etat === "course") utiliserBonus(joueur);
-  if (k === "enter" && etat === "fin") { etat = "menu"; menu.style.display = "flex"; }
-});
-addEventListener("keyup", e => { touches[e.key.toLowerCase()] = false; });
+// Herbe en damier
+const ch = document.createElement("canvas"); ch.width = ch.height = 64;
+const g2 = ch.getContext("2d");
+g2.fillStyle = "#5fd35f"; g2.fillRect(0, 0, 64, 64);
+g2.fillStyle = "#4cc24c"; g2.fillRect(0, 0, 32, 32); g2.fillRect(32, 32, 32, 32);
+const texHerbe = new THREE.CanvasTexture(ch);
+texHerbe.wrapS = texHerbe.wrapT = THREE.RepeatWrapping; texHerbe.repeat.set(40, 40);
+const herbe = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshLambertMaterial({ map: texHerbe }));
+herbe.rotation.x = -Math.PI / 2; scene.add(herbe);
 
-// ---------- Menu de sélection ----------
-JOUEURS.forEach((j, i) => {
-  const c = document.createElement("div");
-  c.className = "carte";
-  c.innerHTML = `<div class="maillot" style="background:${j.col}">${j.num}</div><br><b>${j.nom}</b><br>` +
-    `Vitesse ${"★".repeat(j.v)}${"☆".repeat(5 - j.v)}<br>Virages ${"★".repeat(j.m)}${"☆".repeat(5 - j.m)}`;
-  c.onclick = () => demarrer(i);
-  persos.appendChild(c);
-});
+// Courbe lisse qui passe par les points du circuit
+const courbe = new THREE.CatmullRomCurve3(P.map(p => new THREE.Vector3(p[0], 0, p[1])), true, "centripetal");
+const C = courbe.getSpacedPoints(300).slice(0, 300).map(v => [v.x, v.z]);
+const M = C.length;
 
-function demarrer(choix) {
-  menu.style.display = "none";
-  // Le joueur démarre en 7e position sur la grille, les autres se placent autour
-  const ordre = JOUEURS.map((_, i) => i).filter(i => i !== choix);
-  ordre.splice(6, 0, choix);
-  karts = ordre.map((idx, slot) => {
-    const j = JOUEURS[idx], x = 468 - Math.floor(slot / 2) * 36;
-    const yc = 80 + (480 - x) * 0.103;
-    return { j, x, y: yc + (slot % 2 ? 16 : -16), a: 0, v: 0, wp: 1, lap: 0, item: null, boost: 0,
-             stun: 0, humain: idx === choix, fini: false, temps: 0, delai: 2, fa: 0.9 + Math.random() * 0.07 };
-  });
-  joueur = karts.find(k => k.humain);
-  boites = [1, 3, 6, 9, 11].map(i => ({ x: (P[i][0] + P[i + 1][0]) / 2, y: (P[i][1] + P[i + 1][1]) / 2, actif: true, retour: 0 }));
-  balles = []; temps = 0; cpt = 4; etat = "compte";
+function ruban(demi, y, couleur) {       // dessine une bande le long de la route
+  const pos = [], col = [], idx = [], L = [], R = [];
+  let n = 0;
+  for (let i = 0; i < M; i++) {
+    const a = C[(i + M - 1) % M], b = C[(i + 1) % M];
+    let tx = b[0] - a[0], tz = b[1] - a[1];
+    const l = Math.hypot(tx, tz); tx /= l; tz /= l;
+    L.push([C[i][0] - tz * demi, C[i][1] + tx * demi]);
+    R.push([C[i][0] + tz * demi, C[i][1] - tx * demi]);
+  }
+  for (let i = 0; i < M; i++) {
+    const c = couleur(i); if (!c) continue;
+    const j = (i + 1) % M;
+    [L[i], R[i], L[j], R[j]].forEach(p => { pos.push((p[0] - 480) * S, y, (p[1] - 300) * S); col.push(c.r, c.g, c.b); });
+    idx.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4;
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx); g.computeVertexNormals();
+  scene.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })));
 }
+const cB = new THREE.Color("#ffffff"), cR = new THREE.Color("#ff2d2d"), cA = new THREE.Color("#6f7fa3");
+ruban(52, 0.03, i => Math.floor(i / 4) % 2 ? cR : cB);   // bordures rouges et blanches
+ruban(42, 0.05, () => cA);                                // route
+ruban(2.5, 0.07, i => i % 8 < 4 ? cB : null);             // ligne centrale en pointillés
 
-// ---------- Outils ----------
+// Ligne de départ en damier
+const cd = document.createElement("canvas"); cd.width = 32; cd.height = 128;
+const d2 = cd.getContext("2d");
+for (let i = 0; i < 4; i++) for (let j = 0; j < 16; j++) { d2.fillStyle = (i + j) % 2 ? "#fff" : "#111"; d2.fillRect(i * 8, j * 8, 8, 8); }
+const ligne = new THREE.Mesh(new THREE.PlaneGeometry(2, 8.4), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cd) }));
+ligne.rotation.x = -Math.PI / 2; ligne.position.set(0, 0.09, (80 - 300) * S); scene.add(ligne);
+
+// ===================== Outils de calcul =====================
 function distSeg(px, py, a, b) {
   const dx = b[0] - a[0], dy = b[1] - a[1];
   let t = ((px - a[0]) * dx + (py - a[1]) * dy) / (dx * dx + dy * dy);
@@ -72,7 +103,7 @@ function distSeg(px, py, a, b) {
 }
 function distPiste(x, y) {
   let m = 1e9;
-  for (let i = 0; i < N; i++) m = Math.min(m, distSeg(x, y, P[i], P[(i + 1) % N]));
+  for (let i = 0; i < M; i++) m = Math.min(m, distSeg(x, y, C[i], C[(i + 1) % M]));
   return m;
 }
 function progres(k) {
@@ -83,21 +114,151 @@ function classement() {
   return [...karts].sort((a, b) => a.fini && b.fini ? a.temps - b.temps : a.fini ? -1 : b.fini ? 1 : progres(b) - progres(a));
 }
 
-// ---------- Bonus ----------
+// Arbres décoratifs
+for (let i = 0; i < 70; i++) {
+  const x = Math.random() * 960, y = Math.random() * 600;
+  if (distPiste(x, y) < 80) continue;
+  const arbre = new THREE.Group();
+  const tronc = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.5, 2.4, 8), new THREE.MeshLambertMaterial({ color: "#a0643a" }));
+  tronc.position.y = 1.2; arbre.add(tronc);
+  const feuil = new THREE.Mesh(new THREE.ConeGeometry(1.8, 4.2, 10), new THREE.MeshLambertMaterial({ color: i % 2 ? "#1fa84a" : "#2ecc71" }));
+  feuil.position.y = 4.3; arbre.add(feuil);
+  const e = 0.8 + Math.random() * 0.8; arbre.scale.set(e, e, e);
+  arbre.position.set((x - 480) * S, 0, (y - 300) * S); scene.add(arbre);
+}
+
+// ===================== Kart en 3D =====================
+function texNum(p) {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const g = c.getContext("2d");
+  g.fillStyle = p.col; g.fillRect(0, 0, 64, 64);
+  g.fillStyle = "#fff"; g.font = "bold 40px Arial"; g.textAlign = "center"; g.fillText(p.num, 32, 48);
+  return new THREE.CanvasTexture(c);
+}
+function creerKart3D(p, kt) {
+  const g = new THREE.Group();
+  const ajoute = (geo, c, x, y, z) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c }));
+    m.position.set(x, y, z); g.add(m); return m;
+  };
+  ajoute(new THREE.BoxGeometry(3.2, 0.8, 1.9), kt.col, 0, 0.85, 0);          // carrosserie
+  ajoute(new THREE.BoxGeometry(1.1, 0.5, 1.4), kt.col, 1.9, 0.7, 0);         // nez
+  ajoute(new THREE.BoxGeometry(0.4, 0.3, 2.4), "#222222", 2.5, 0.5, 0);      // pare-chocs
+  [[1.2, 1.1], [1.2, -1.1], [-1.2, 1.1], [-1.2, -1.1]].forEach(r => {
+    const w = ajoute(new THREE.CylinderGeometry(0.55, 0.55, 0.5, 14), "#222222", r[0], 0.55, r[1]);
+    w.rotation.x = Math.PI / 2;                                              // roues
+  });
+  ajoute(new THREE.BoxGeometry(0.9, 1.1, 1.1), p.col, -0.3, 1.75, 0);        // maillot
+  ajoute(new THREE.SphereGeometry(0.55, 14, 14), p.peau, -0.3, 2.6, 0);      // tête
+  const cheveux = ajoute(new THREE.SphereGeometry(0.58, 14, 14), "#2b1b10", -0.4, 2.8, 0);
+  cheveux.scale.y = 0.55;
+  const num = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: texNum(p) }));
+  num.position.set(-0.77, 1.75, 0); num.rotation.y = -Math.PI / 2; g.add(num);  // numéro dans le dos
+  const flamme = ajoute(new THREE.ConeGeometry(0.5, 1.8, 10), "#ff9d00", -2.5, 0.85, 0);
+  flamme.rotation.z = Math.PI / 2; flamme.visible = false; g.userData.flamme = flamme;
+  return g;
+}
+
+// Boîtes à bonus (arc-en-ciel qui tourne)
+const boites = [1, 3, 6, 9, 11].map(i => {
+  const x = (P[i][0] + P[i + 1][0]) / 2, y = (P[i][1] + P[i + 1][1]) / 2;
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 2.4), new THREE.MeshLambertMaterial({ color: "#ffe14d", emissive: "#553300" }));
+  mesh.position.set((x - 480) * S, 1.8, (y - 300) * S); scene.add(mesh);
+  return { x, y, mesh, actif: true, retour: 0 };
+});
+
+// ===================== Variables du jeu =====================
+let etat = "menu", karts = [], balles = [], joueur = null;
+let cpt = 0, temps = 0, resultat = [], dernier = 0, camA = 0, orbite = 0, choixP = 0, choixK = 0, derAnn = "";
+const touches = {};
+
+// ===================== Clavier =====================
+addEventListener("keydown", e => {
+  const k = e.key.toLowerCase();
+  touches[k] = true;
+  if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) e.preventDefault();
+  if (k === " " && etat === "course") utiliserBonus(joueur);
+  if (k === "enter" && etat === "fin") demarrer();
+});
+addEventListener("keyup", e => { touches[e.key.toLowerCase()] = false; });
+
+// ===================== Menus =====================
+const hud = document.getElementById("hud"), grand = document.getElementById("grand");
+function ecran(id) {
+  document.querySelectorAll(".ecran").forEach(e => e.classList.add("cache"));
+  grand.textContent = ""; derAnn = "";
+  if (!id) return;
+  document.getElementById(id).classList.remove("cache");
+  hud.classList.add("cache"); etat = "menu";
+  if (id !== "ecran-fin") {
+    karts.forEach(k => scene.remove(k.mesh)); karts = [];
+    balles.forEach(b => scene.remove(b.mesh)); balles = [];
+  }
+}
+document.querySelectorAll("[data-vers]").forEach(b => { b.onclick = () => ecran(b.dataset.vers); });
+document.getElementById("b-course").onclick = () => demarrer();
+document.getElementById("b-rejouer").onclick = () => demarrer();
+
+const barre = (t, v) => `<div class="stat">${t}<div class="barre"><span style="width:${v * 20}%"></span></div></div>`;
+const marquer = (g, i) => [...g.children].forEach((c, j) => c.classList.toggle("choisi", j === i));
+const gP = document.getElementById("grille-persos"), gK = document.getElementById("grille-karts");
+PERSOS.forEach((p, i) => {
+  const c = document.createElement("div"); c.className = "carte";
+  c.innerHTML = `<div class="maillot" style="background:${p.col}">${p.num}</div><b>${p.nom}</b>${barre("Vitesse", p.v)}${barre("Virages", p.m)}`;
+  c.onclick = () => { choixP = i; marquer(gP, i); };
+  gP.appendChild(c);
+});
+KARTS.forEach((k, i) => {
+  const c = document.createElement("div"); c.className = "carte";
+  c.innerHTML = `<div class="maillot" style="background:${k.col}"></div><b>${k.nom}</b>${barre("Vitesse", k.v)}${barre("Virages", k.m)}${barre("Accélération", k.a)}`;
+  c.onclick = () => { choixK = i; marquer(gK, i); };
+  gK.appendChild(c);
+});
+marquer(gP, 0); marquer(gK, 0);
+
+function annonce(t) {
+  if (t === derAnn) return;
+  derAnn = t; grand.textContent = t;
+  grand.classList.remove("pop"); void grand.offsetWidth; grand.classList.add("pop");
+}
+
+// ===================== Course =====================
+function demarrer() {
+  ecran(null);
+  karts.forEach(k => scene.remove(k.mesh)); balles.forEach(b => scene.remove(b.mesh));
+  const autres = PERSOS.map((_, i) => i).filter(i => i !== choixP).sort(() => Math.random() - 0.5).slice(0, 7);
+  autres.splice(6, 0, choixP);               // le joueur part 7e sur la grille
+  karts = autres.map((idx, slot) => {
+    const p = PERSOS[idx], humain = idx === choixP;
+    const kt = humain ? KARTS[choixK] : KARTS[Math.floor(Math.random() * KARTS.length)];
+    const x = 468 - Math.floor(slot / 2) * 36, yc = 80 + (480 - x) * 0.103;
+    const mesh = creerKart3D(p, kt); scene.add(mesh);
+    return { p, kt, mesh, x, y: yc + (slot % 2 ? 16 : -16), a: 0, v: 0, wp: 1, lap: 0, item: null, boost: 0,
+             stun: 0, humain, fini: false, temps: 0, delai: 2, fa: 0.9 + Math.random() * 0.07 };
+  });
+  joueur = karts.find(k => k.humain);
+  boites.forEach(b => { b.actif = true; b.retour = 0; });
+  balles = []; temps = 0; cpt = 4; camA = 0; etat = "compte";
+  hud.classList.remove("cache");
+}
+
 function utiliserBonus(k) {
   if (!k.item) return;
   if (k.item === "turbo") k.boost = 1.4;
-  else balles.push({ x: k.x + Math.cos(k.a) * 24, y: k.y + Math.sin(k.a) * 24, a: k.a, vie: 2.2, de: k });
+  else {
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.7, 12, 12), new THREE.MeshLambertMaterial({ color: "#ffffff" }));
+    scene.add(mesh);
+    balles.push({ x: k.x + Math.cos(k.a) * 24, y: k.y + Math.sin(k.a) * 24, a: k.a, vie: 2.2, de: k, mesh });
+  }
   k.item = null;
 }
 
-// ---------- Mise à jour d'un kart ----------
 function majKart(k, dt) {
   let ac = 0, dir = 0;
   if (k.humain) {
     ac = (touches.arrowup || touches.z || touches.w) ? 1 : (touches.arrowdown || touches.s) ? -1 : 0;
     dir = ((touches.arrowright || touches.d) ? 1 : 0) - ((touches.arrowleft || touches.q || touches.a) ? 1 : 0);
-  } else {
+  } else {                                    // pilotage automatique des adversaires
     const t = P[k.wp];
     let d = Math.atan2(t[1] - k.y, t[0] - k.x) - k.a;
     d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -108,41 +269,35 @@ function majKart(k, dt) {
   }
   if (k.stun > 0) { k.stun -= dt; ac = 0; dir = 0; k.a += 10 * dt; k.v -= k.v * 3 * dt; }
 
-  const hors = distPiste(k.x, k.y) > 44;           // hors de la route = ralenti
-  let vmax = (hors ? 80 : VITESSE_BASE * (0.9 + 0.05 * k.j.v) * (k.humain ? 1 : k.fa)) * (k.boost > 0 ? 1.55 : 1);
+  const hors = distPiste(k.x, k.y) > 46;      // hors de la route = ralenti
+  const vmax = (hors ? 80 : VITESSE_BASE * (0.9 + 0.05 * k.p.v) * f(k.kt.v) * (k.humain ? 1 : k.fa)) * (k.boost > 0 ? 1.55 : 1);
   if (k.boost > 0) k.boost -= dt;
-  if (ac > 0) k.v += 180 * dt; else if (ac < 0) k.v -= 260 * dt; else k.v -= k.v * 1.2 * dt;
+  if (ac > 0) k.v += 180 * f(k.kt.a) * dt; else if (ac < 0) k.v -= 260 * dt; else k.v -= k.v * 1.2 * dt;
   if (k.v > vmax) k.v -= (k.v - vmax) * 5 * dt;
   if (k.v < -60) k.v = -60;
-  k.a += dir * 2.7 * (0.8 + 0.1 * k.j.m) * dt * Math.max(-1, Math.min(1, k.v / 100));
+  k.a += dir * 2.7 * (0.8 + 0.1 * k.p.m) * f(k.kt.m) * dt * Math.max(-1, Math.min(1, k.v / 100));
   k.x = Math.max(10, Math.min(W - 10, k.x + Math.cos(k.a) * k.v * dt));
   k.y = Math.max(10, Math.min(H - 10, k.y + Math.sin(k.a) * k.v * dt));
 
-  // Points de passage et tours
-  if (Math.hypot(k.x - P[k.wp][0], k.y - P[k.wp][1]) < 65) {
+  if (Math.hypot(k.x - P[k.wp][0], k.y - P[k.wp][1]) < 65) {   // points de passage et tours
     k.wp = (k.wp + 1) % N;
-    if (k.wp === 1) {
-      k.lap++;
-      if (k.lap >= N_TOURS && !k.fini) { k.fini = true; k.temps = temps; }
-    }
+    if (k.wp === 1) { k.lap++; if (k.lap >= N_TOURS && !k.fini) { k.fini = true; k.temps = temps; } }
   }
-  // Ramasser une boîte à bonus
-  boites.forEach(b => {
+  boites.forEach(b => {                                        // ramasser une boîte à bonus
     if (b.actif && !k.item && Math.hypot(k.x - b.x, k.y - b.y) < 24) {
       k.item = Math.random() < 0.5 ? "turbo" : "ballon";
-      k.delai = 1 + Math.random() * 3;
-      b.actif = false; b.retour = 5;
+      k.delai = 1 + Math.random() * 3; b.actif = false; b.retour = 5;
     }
   });
 }
 
 function maj(dt) {
-  if (etat === "compte") { cpt -= dt; if (cpt <= 1) etat = "course"; }
+  if (etat === "compte") { cpt -= dt; annonce(cpt > 3 ? "3" : cpt > 2 ? "2" : "1"); if (cpt <= 1) etat = "course"; }
   if (etat !== "course") return;
   temps += dt;
+  annonce(temps < 1 ? "GO !" : "");
   karts.forEach(k => majKart(k, dt));
-  // Les karts se poussent entre eux
-  for (let i = 0; i < karts.length; i++) for (let j = i + 1; j < karts.length; j++) {
+  for (let i = 0; i < karts.length; i++) for (let j = i + 1; j < karts.length; j++) {   // les karts se poussent
     const a = karts[i], b = karts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
     if (d < 22 && d > 0) {
       const p = (22 - d) / 2, nx = (a.x - b.x) / d, ny = (a.y - b.y) / d;
@@ -150,79 +305,67 @@ function maj(dt) {
     }
   }
   boites.forEach(b => { if (!b.actif && (b.retour -= dt) <= 0) b.actif = true; });
-  // Ballons lancés
   balles.forEach(b => {
     b.x += Math.cos(b.a) * 380 * dt; b.y += Math.sin(b.a) * 380 * dt; b.vie -= dt;
-    karts.forEach(k => {
-      if (k !== b.de && b.vie > 0 && Math.hypot(k.x - b.x, k.y - b.y) < 18) { k.stun = 1.1; b.vie = 0; }
-    });
+    karts.forEach(k => { if (k !== b.de && b.vie > 0 && Math.hypot(k.x - b.x, k.y - b.y) < 18) { k.stun = 1.1; b.vie = 0; } });
+    if (b.vie <= 0) scene.remove(b.mesh);
   });
   balles = balles.filter(b => b.vie > 0);
-  if (joueur.fini) { resultat = classement(); etat = "fin"; }
-}
-
-// ---------- Dessin ----------
-function dessinerPiste() {
-  ctx.fillStyle = "#2f8f46"; ctx.fillRect(0, 0, W, H);
-  ctx.lineJoin = "round"; ctx.lineCap = "round";
-  const chemin = () => { ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.closePath(); };
-  ctx.lineWidth = 96; ctx.setLineDash([20, 20]);
-  ctx.strokeStyle = "#e11d48"; chemin(); ctx.stroke();
-  ctx.strokeStyle = "#fff"; ctx.lineDashOffset = 20; chemin(); ctx.stroke();
-  ctx.setLineDash([]); ctx.lineDashOffset = 0;
-  ctx.lineWidth = 84; ctx.strokeStyle = "#4b5563"; chemin(); ctx.stroke();
-  ctx.lineWidth = 3; ctx.setLineDash([16, 16]); ctx.strokeStyle = "rgba(255,255,255,.6)"; chemin(); ctx.stroke();
-  ctx.setLineDash([]);
-  for (let i = 0; i < 8; i++) {            // ligne de départ en damier
-    ctx.fillStyle = i % 2 ? "#fff" : "#111"; ctx.fillRect(476, 38 + i * 11, 8, 11);
+  if (joueur.fini) {
+    resultat = classement();
+    document.getElementById("classement-fin").innerHTML = resultat.map((k, i) =>
+      `<li class="${k.humain ? "moi" : ""}"><span class="pastille" style="background:${k.p.col}">${k.p.num}</span>${k.p.nom}</li>`).join("");
+    ecran("ecran-fin"); etat = "fin";
   }
 }
-function dessinerKart(k) {
-  ctx.save(); ctx.translate(k.x, k.y); ctx.rotate(k.a);
-  if (k.boost > 0) { ctx.fillStyle = "#fb923c"; ctx.fillRect(-24, -4, 12, 8); }
-  ctx.fillStyle = "#111";
-  [[-9, -11], [-9, 7], [7, -11], [7, 7]].forEach(r => ctx.fillRect(r[0], r[1], 7, 4));
-  ctx.fillStyle = k.j.col; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2;
-  ctx.fillRect(-13, -8, 26, 16); ctx.strokeRect(-13, -8, 26, 16);
-  ctx.restore();
-  ctx.fillStyle = "#fff"; ctx.font = "bold 11px sans-serif"; ctx.textAlign = "center";
-  ctx.fillText(k.j.num, k.x, k.y + 4);
-  if (k.humain) { ctx.strokeStyle = "#f2b705"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(k.x, k.y, 19, 0, 7); ctx.stroke(); }
-}
-function texte(t, x, y, taille, couleur) {
-  ctx.fillStyle = couleur || "#fff"; ctx.font = `bold ${taille}px "Trebuchet MS", sans-serif`; ctx.textAlign = "center"; ctx.fillText(t, x, y);
-}
-function rang(n) { return n === 1 ? "1er" : n + "e"; }
 
-function dessiner() {
-  dessinerPiste();
-  if (!karts.length) return;
-  boites.forEach(b => { if (b.actif) { ctx.fillStyle = "#f2b705"; ctx.fillRect(b.x - 12, b.y - 12, 24, 24); texte("?", b.x, b.y + 7, 20, "#14281d"); } });
-  karts.forEach(dessinerKart);
-  balles.forEach(b => { ctx.fillStyle = "#fff"; ctx.strokeStyle = "#111"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(b.x, b.y, 8, 0, 7); ctx.fill(); ctx.stroke(); });
-  // Affichage en haut à gauche
-  ctx.fillStyle = "rgba(20,40,29,.8)"; ctx.fillRect(10, 10, 210, 78);
-  ctx.textAlign = "left"; ctx.fillStyle = "#fff"; ctx.font = "bold 16px 'Trebuchet MS', sans-serif";
-  ctx.fillText(`Tour ${Math.min(joueur.lap + 1, N_TOURS)} / ${N_TOURS}`, 20, 34);
-  ctx.fillText(`Position ${rang(classement().indexOf(joueur) + 1)} / ${karts.length}`, 20, 56);
-  ctx.fillText(`Bonus : ${joueur.item === "turbo" ? "Turbo" : joueur.item === "ballon" ? "Ballon" : "aucun"}`, 20, 78);
-  if (etat === "compte") texte(cpt > 3 ? "3" : cpt > 2 ? "2" : "1", W / 2, 320, 110, "#f2b705");
-  if (etat === "course" && temps < 1) texte("GO !", W / 2, 320, 110, "#f2b705");
-  if (etat === "fin") {
-    ctx.fillStyle = "rgba(20,40,29,.9)"; ctx.fillRect(280, 60, 400, 480);
-    texte("Course terminée !", W / 2, 110, 30);
-    texte(`Tu finis ${rang(resultat.indexOf(joueur) + 1)}`, W / 2, 145, 22, "#f2b705");
-    resultat.forEach((k, i) => {
-      ctx.textAlign = "left"; ctx.fillStyle = k.humain ? "#f2b705" : "#fff"; ctx.font = "bold 18px 'Trebuchet MS', sans-serif";
-      ctx.fillText(`${i + 1}. ${k.j.nom}`, 330, 195 + i * 38);
-    });
-    texte("Appuie sur Entrée pour rejouer", W / 2, 520, 16);
-  }
+// ===================== Affichage =====================
+function majScene(dt) {
+  karts.forEach(k => {
+    k.mesh.position.set((k.x - 480) * S, 0, (k.y - 300) * S);
+    k.mesh.rotation.y = -k.a;
+    k.mesh.userData.flamme.visible = k.boost > 0;
+  });
+  balles.forEach(b => b.mesh.position.set((b.x - 480) * S, 1, (b.y - 300) * S));
+  boites.forEach(b => {
+    b.mesh.visible = b.actif; b.mesh.rotation.y += dt * 2; b.mesh.rotation.x += dt;
+    b.mesh.material.color.setHSL((performance.now() / 3000 + b.x / 960) % 1, 1, 0.6);
+  });
+}
+function suivreCamera(dt, k) {
+  if (k.stun <= 0) { let d = k.a - camA; d = Math.atan2(Math.sin(d), Math.cos(d)); camA += d * Math.min(1, 6 * dt); }
+  const fx = Math.cos(camA), fz = Math.sin(camA), px = (k.x - 480) * S, pz = (k.y - 300) * S;
+  cam.position.set(px - fx * 11, 5.5, pz - fz * 11);
+  cam.lookAt(px + fx * 6, 1.2, pz + fz * 6);
+  cam.fov += ((k.boost > 0 ? 82 : 66) - cam.fov) * Math.min(1, 5 * dt);
+  cam.updateProjectionMatrix();
+}
+const slot = document.getElementById("slotBonus"), infoTour = document.getElementById("infoTour");
+const infoRang = document.getElementById("infoRang"), mc = document.getElementById("mini").getContext("2d");
+function majHUD() {
+  const n = classement().indexOf(joueur) + 1;
+  slot.textContent = joueur.item === "turbo" ? "⚡" : joueur.item === "ballon" ? "⚽" : "";
+  infoTour.textContent = `TOUR ${Math.min(joueur.lap + 1, N_TOURS)} / ${N_TOURS}`;
+  infoRang.innerHTML = `${n}<small>${n === 1 ? "er" : "e"}/${karts.length}</small>`;
+  const e = 170 / W;                                            // mini-carte
+  mc.clearRect(0, 0, 170, 106); mc.lineWidth = 7; mc.lineJoin = "round"; mc.strokeStyle = "rgba(255,255,255,.85)";
+  mc.beginPath(); C.forEach((p, i) => i ? mc.lineTo(p[0] * e, p[1] * e) : mc.moveTo(p[0] * e, p[1] * e)); mc.closePath(); mc.stroke();
+  karts.forEach(q => {
+    mc.fillStyle = q.p.col; mc.strokeStyle = "#fff"; mc.lineWidth = q.humain ? 3 : 1;
+    mc.beginPath(); mc.arc(q.x * e, q.y * e, q.humain ? 5 : 3.5, 0, 7); mc.fill(); mc.stroke();
+  });
 }
 
 function boucle(t) {
   const dt = Math.min(0.05, (t - dernier) / 1000 || 0);
-  dernier = t; maj(dt); dessiner();
+  dernier = t;
+  maj(dt);
+  if (etat === "menu" || etat === "fin") {                      // caméra qui tourne autour du circuit
+    orbite += dt * 0.15; cam.fov = 55; cam.updateProjectionMatrix();
+    cam.position.set(Math.cos(orbite) * 85, 48, Math.sin(orbite) * 85); cam.lookAt(0, 0, 0);
+  } else { suivreCamera(dt, joueur); majScene(dt); majHUD(); }
+  rendu.render(scene, cam);
   requestAnimationFrame(boucle);
 }
+ecran("ecran-titre");
 requestAnimationFrame(boucle);
